@@ -1,0 +1,15 @@
+services:
+  synology-admin-mcp:
+    build: .
+    image: synology-admin-mcp:local
+    stdin_open: true
+    env_file:
+      - .env
+    environment:
+      SYNO_MCP_TRANSPORT: stdio
+    # Para transporte HTTP, descomenta y cambia el transporte:
+    # ports:
+    #   - "127.0.0.1:8765:8765"
+    # volumes:
+    #   - /etc/ssl/certs/synology-ca.pem:/certs/ca.pem:ro
+    restart: unless-stopped

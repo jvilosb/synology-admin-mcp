@@ -1,0 +1,19 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "mcp": {
+    "synology": {
+      "type": "local",
+      "command": ["/absolute/path/to/.venv/bin/synology-admin-mcp"],
+      "environment": {
+        "SYNO_HOST": "192.168.1.10",
+        "SYNO_PORT": "5001",
+        "SYNO_USER": "api-readonly",
+        "SYNO_PASSWORD": "REPLACE_ME",
+        "SYNO_HTTPS": "true",
+        "SYNO_VERIFY_SSL": "true",
+        "SYNO_CA_BUNDLE": "/etc/ssl/certs/synology-ca.pem"
+      },
+      "enabled": true
+    }
+  }
+}
