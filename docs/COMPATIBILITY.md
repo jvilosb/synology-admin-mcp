@@ -6,8 +6,8 @@ siguiente colaborador.
 
 ## DSM 7.1.1 (verificado)
 
-Paquetes instalados: Active Backup for Business, Hyper Backup y Log Center.
-**No** había Active Backup for Microsoft 365 ni Google Workspace.
+Paquetes instalados: Active Backup for Business, Active Backup for Microsoft
+365, Active Backup for Google Workspace, Hyper Backup y Log Center.
 
 | API | Hallazgo |
 |---|---|
@@ -25,12 +25,22 @@ Paquetes instalados: Active Backup for Business, Hyper Backup y Log Center.
 | `SYNO.Core.Share.Permission.list` | Acepta `user_group_type=local_user/local_group`, `with_inherit`, `is_unite_permission`; devuelve ACEs, no permisos efectivos. |
 | Login | `SYNO.API.Auth` v6, `session=webui`, `format=sid`, `enable_syno_token=yes`. Funciona con certificado autofirmado si fijas una CA. |
 
-### Lo que este NAS no tenía
+### Microsoft 365 y Google Workspace
 
-- `SYNO.ActiveBackupOffice365` (Microsoft 365) — no instalado.
-- Ningún namespace `ActiveBackup*Google*` — el paquete de Google Workspace no
-  está instalado. Por tanto la ruta de autodescubrimiento **aún no está
-  validada contra una instancia real**. Se agradecen informes del probe.
+| API | Hallazgo |
+|---|---|
+| `SYNO.ActiveBackupOffice365.list_tasks` | v1. Devuelve `tasks`, `users`, `event_log` y `service_usage[]` (10 tipos de servicio). |
+| `SYNO.ActiveBackupOffice365.get_general_log` | v1, requiere `offset` y `limit`. Funciona con la instalación vacía (`logs: []`). |
+| `SYNO.ActiveBackupOffice365.get_all_log` | Devuelve `114` sin tareas; no usar como fuente principal. |
+| `SYNO.ActiveBackupGSuite` | Namespace real del paquete de Google Workspace (no `SYNO.ActiveBackup.GoogleWorkspace`). |
+| `SYNO.ActiveBackupGSuite.list_tasks` | v1. Devuelve `tasks`, `users`, `event_log` y `service_usage[]` con `mydrive_storage` y `teamdrive_storage` (4 tipos). |
+| `SYNO.ActiveBackupGSuite.get_general_log` | v1, requiere `offset` y `limit`. |
+| `SYNO.ActiveBackupGSuite.list_log` / `list_versions` | No existen (error 103). |
+
+**Limitación de la prueba:** ambos paquetes estaban recién instalados, sin
+cuentas ni tareas configuradas (`tasks: []`). Se validaron detección, listado,
+logs vacíos y uso por servicio; la normalización de tareas y versiones con datos
+reales queda pendiente.
 
 ## Espera variaciones
 

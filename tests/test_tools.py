@@ -116,6 +116,30 @@ def test_backup_logs_filters_level_and_maps_fields():
 def test_gws_namespace_detected_by_candidate():
     fake = FakeClient({}, apis={"SYNO.ActiveBackup.Task", "SYNO.ActiveBackup.GSuite"})
     assert backups.gws_namespace(fake) == "SYNO.ActiveBackup.GSuite"  # type: ignore[arg-type]
+    fake2 = FakeClient({}, apis={"SYNO.ActiveBackupGSuite"})
+    assert backups.gws_namespace(fake2) == "SYNO.ActiveBackupGSuite"  # type: ignore[arg-type]
+
+
+GWS_EMPTY = {
+    "tasks": [],
+    "service_usage": [
+        {"service_type": 0, "storage_usage": 123, "mydrive_storage": 100, "teamdrive_storage": 23}
+    ],
+    "event_log": [],
+    "users": [],
+}
+
+
+def test_backup_status_reports_installed_but_unconfigured():
+    fake = FakeClient(
+        {"SYNO.ActiveBackupGSuite.list_tasks": GWS_EMPTY},
+        apis={"SYNO.ActiveBackupGSuite"},
+    )
+    result = backups.backup_status(fake)  # type: ignore[arg-type]
+    assert result["packages"]["gws"] == "SYNO.ActiveBackupGSuite"
+    assert result["configured"]["gws"] == 0
+    assert result["service_usage"]["gws"][0]["mydrive"] == "100 B"
+    assert "Google Workspace" in result["notes"][0]
 
 
 def test_user_access_merges_groups():

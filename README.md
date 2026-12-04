@@ -219,10 +219,11 @@ Si ninguno coincide, busca cualquier API `SYNO.ActiveBackup*` cuyo nombre
 contenga `google`, `gsuite` o `gws`. La normalización acepta las formas
 habituales de DSM.
 
-> **Ruta sin verificar:** en el NAS de pruebas no estaba instalado el paquete,
-> así que este código aún no se ha ejecutado contra una instancia real. Si falla
-> en la tuya, ejecuta `synology-admin-probe` y abre un issue con el namespace y
-> los métodos que aparezcan.
+> **Estado:** en DSM 7.1.1 el paquete usa el namespace histórico
+> `SYNO.ActiveBackupGSuite` y responde a `list_tasks` y `get_general_log`. Se
+> detecta y consulta correctamente. Para validar la normalización de tareas hace
+> falta al menos una tarea de backup creada; con el paquete recién instalado la
+> API devuelve `tasks: []`.
 
 ## Compatibilidad
 
@@ -235,9 +236,10 @@ habituales de DSM.
 
 Probado contra un NAS real con DSM 7.1.1 (usuarios, shares, permisos,
 almacenamiento, tareas/versiones/logs de ABB, logs del sistema y paquetes).
-Microsoft 365 y Google Workspace no estaban instalados en el entorno de pruebas,
-así que esas rutas están implementadas pero sin verificar — los informes del
-probe son bienvenidos.
+Microsoft 365 y Google Workspace están instalados y sus APIs se detectan y
+consultan (incluido el namespace histórico `SYNO.ActiveBackupGSuite`), pero el
+entorno de pruebas no tenía tareas de backup creadas: la normalización de tareas
+y versiones queda pendiente de validar con datos reales.
 
 Todo depende de APIs no documentadas: Synology puede cambiarlas en cualquier
 actualización. Por eso existen `api_catalog`, el probe y

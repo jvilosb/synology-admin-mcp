@@ -17,6 +17,7 @@ M365_API = "SYNO.ActiveBackupOffice365"
 # El paquete de Google Workspace se llamó "G Suite" y no está en synology-api.
 # Descubrimos el namespace real con SYNO.API.Info.
 GWS_CANDIDATES = (
+    "SYNO.ActiveBackupGSuite",
     "SYNO.ActiveBackupGoogleWorkspace",
     "SYNO.ActiveBackup.GoogleWorkspace",
     "SYNO.ActiveBackup.GSuite",
@@ -78,13 +79,30 @@ def abb_tasks(client: SynoClient, include_versions: bool = False) -> list[dict[s
 
 # --------------------------------------------------------------------- Microsoft 365
 
-def m365_tasks(client: SynoClient) -> list[dict[str, Any]]:
-    if not client.has_api(M365_API):
-        return []
-    data = client.call(M365_API, "list_tasks", version=1) or {}
+def _service_usage(entries: Any) -> list[dict[str, Any]]:
+    """Uso por servicio tal como lo devuelve ABM/ABG (sin inventar etiquetas)."""
     out = []
+    for entry in entries or []:
+        if not isinstance(entry, dict):
+            continue
+        item = {
+            "service_type": entry.get("service_type"),
+            "storage": human_bytes(entry.get("storage_usage")),
+        }
+        if "mydrive_storage" in entry:
+            item["mydrive"] = human_bytes(entry.get("mydrive_storage"))
+            item["teamdrive"] = human_bytes(entry.get("teamdrive_storage"))
+        out.append(item)
+    return out
+
+
+def _m365_snapshot(client: SynoClient) -> dict[str, Any] | None:
+    if not client.has_api(M365_API):
+        return None
+    data = client.call(M365_API, "list_tasks", version=1) or {}
+    tasks = []
     for task in data.get("tasks") or []:
-        out.append({
+        tasks.append({
             "product": "m365",
             "id": task.get("task_id"),
             "name": task.get("task_name") or task.get("name"),
@@ -102,7 +120,17 @@ def m365_tasks(client: SynoClient) -> list[dict[str, Any]]:
                 "sharepoint": human_bytes(task.get("sharepoint_used_storage")),
             },
         })
-    return out
+    return {
+        "tasks": tasks,
+        "usage": _service_usage(data.get("service_usage")),
+        "event_log": len(data.get("event_log") or []),
+        "accounts": len(data.get("users") or []),
+    }
+
+
+def m365_tasks(client: SynoClient) -> list[dict[str, Any]]:
+    snapshot = _m365_snapshot(client)
+    return snapshot["tasks"] if snapshot else []
 
 
 # --------------------------------------------------------------------- Google Workspace
@@ -117,10 +145,10 @@ def gws_namespace(client: SynoClient) -> str | None:
     return None
 
 
-def gws_tasks(client: SynoClient) -> list[dict[str, Any]]:
+def _gws_snapshot(client: SynoClient) -> dict[str, Any] | None:
     ns = gws_namespace(client)
     if not ns:
-        return []
+        return None
     for method in ("list_tasks", "get_tasks", "list"):
         try:
             data = client.call(ns, method, version=1) or {}
@@ -131,9 +159,9 @@ def gws_tasks(client: SynoClient) -> list[dict[str, Any]]:
         tasks = data.get("tasks") if isinstance(data, dict) else None
         if tasks is None:
             continue
-        out = []
+        normalized = []
         for task in tasks:
-            out.append({
+            normalized.append({
                 "product": "gws",
                 "id": task.get("task_id") or task.get("id"),
                 "name": task.get("task_name") or task.get("name"),
@@ -147,8 +175,19 @@ def gws_tasks(client: SynoClient) -> list[dict[str, Any]]:
                 ),
                 "attention": task.get("attention_count"),
             })
-        return out
-    return []
+        return {
+            "namespace": ns,
+            "tasks": normalized,
+            "usage": _service_usage(data.get("service_usage")),
+            "event_log": len(data.get("event_log") or []),
+            "accounts": len(data.get("users") or []),
+        }
+    return None
+
+
+def gws_tasks(client: SynoClient) -> list[dict[str, Any]]:
+    snapshot = _gws_snapshot(client)
+    return snapshot["tasks"] if snapshot else []
 
 
 # --------------------------------------------------------------------- estado conjunto
@@ -156,12 +195,32 @@ def gws_tasks(client: SynoClient) -> list[dict[str, Any]]:
 def backup_status(client: SynoClient, product: str = "all") -> dict[str, Any]:
     product = (product or "all").lower()
     tasks: list[dict[str, Any]] = []
+    usage: dict[str, Any] = {}
+    configured: dict[str, int] = {}
+    notes: list[str] = []
+
     if product in ("all", "abb"):
-        tasks += abb_tasks(client)
+        abb = abb_tasks(client)
+        tasks += abb
+        configured["abb"] = len(abb)
+
     if product in ("all", "m365"):
-        tasks += m365_tasks(client)
+        snap = _m365_snapshot(client)
+        if snap is not None:
+            tasks += snap["tasks"]
+            configured["m365"] = len(snap["tasks"])
+            usage["m365"] = snap["usage"]
+            if not snap["tasks"]:
+                notes.append("Microsoft 365 está instalado pero no tiene tareas configuradas.")
+
     if product in ("all", "gws"):
-        tasks += gws_tasks(client)
+        snap = _gws_snapshot(client)
+        if snap is not None:
+            tasks += snap["tasks"]
+            configured["gws"] = len(snap["tasks"])
+            usage["gws"] = snap["usage"]
+            if not snap["tasks"]:
+                notes.append("Google Workspace está instalado pero no tiene tareas configuradas.")
 
     by_product: dict[str, int] = {}
     problems = []
@@ -172,16 +231,18 @@ def backup_status(client: SynoClient, product: str = "all") -> dict[str, Any]:
         if any(token in status for token in problem_tokens):
             problems.append(task)
 
-    ns = gws_namespace(client)
     return {
         "count": len(tasks),
         "by_product": by_product,
+        "configured": configured,
         "packages": {
             "abb": client.has_api(ABB_TASK_API),
             "m365": client.has_api(M365_API),
-            "gws": ns,
+            "gws": gws_namespace(client),
         },
+        "service_usage": usage,
         "problems": problems,
+        "notes": notes,
         "tasks": tasks,
     }
 
@@ -226,7 +287,7 @@ def backup_logs(client: SynoClient, product: str = "all", level: str = "error",
                 continue
             log_type = entry.get("log_type")
             derived = {0: "info", 1: "warning", 2: "error"}.get(log_type, log_type)
-            if level and derived != level:
+            if level and level != "all" and derived != level:
                 continue
             logs.append({
                 "product": "m365",
