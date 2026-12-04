@@ -211,7 +211,10 @@ def backup_status(client: SynoClient, product: str = "all") -> dict[str, Any]:
             configured["m365"] = len(snap["tasks"])
             usage["m365"] = snap["usage"]
             if not snap["tasks"]:
-                notes.append("Microsoft 365 está instalado pero no tiene tareas configuradas.")
+                notes.append(
+                    "Microsoft 365 está instalado y su API responde, pero no se han "
+                    "hecho pruebas con tareas reales (no hay tareas configuradas)."
+                )
 
     if product in ("all", "gws"):
         snap = _gws_snapshot(client)
@@ -220,7 +223,10 @@ def backup_status(client: SynoClient, product: str = "all") -> dict[str, Any]:
             configured["gws"] = len(snap["tasks"])
             usage["gws"] = snap["usage"]
             if not snap["tasks"]:
-                notes.append("Google Workspace está instalado pero no tiene tareas configuradas.")
+                notes.append(
+                    "Google Workspace está instalado y su API responde, pero no se han "
+                    "hecho pruebas con tareas reales (no hay tareas configuradas)."
+                )
 
     by_product: dict[str, int] = {}
     problems = []
@@ -231,10 +237,17 @@ def backup_status(client: SynoClient, product: str = "all") -> dict[str, Any]:
         if any(token in status for token in problem_tokens):
             problems.append(task)
 
+    verification = {"abb": "probado con tareas reales" if configured.get("abb") else "sin tareas"}
+    if "m365" in configured:
+        verification["m365"] = "API comprobada; sin pruebas con tareas reales"
+    if "gws" in configured:
+        verification["gws"] = "API comprobada; sin pruebas con tareas reales"
+
     return {
         "count": len(tasks),
         "by_product": by_product,
         "configured": configured,
+        "verification": verification,
         "packages": {
             "abb": client.has_api(ABB_TASK_API),
             "m365": client.has_api(M365_API),

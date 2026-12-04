@@ -144,7 +144,12 @@ def user_access(
 def backup_status(
     product: Annotated[str, Field(description="abb | m365 | gws | all")] = "all",
 ) -> dict[str, Any]:
-    """Tareas de Active Backup (Business, Microsoft 365, Google Workspace) y su estado."""
+    """Tareas de Active Backup (Business, Microsoft 365, Google Workspace) y su estado.
+
+    ABB está probado con tareas reales. En Microsoft 365 y Google Workspace la
+    API está comprobada (namespace, listado y logs), pero no se han hecho
+    pruebas con tareas reales: el campo `verification` y `notes` lo indican.
+    """
     return _run(backups.backup_status, _client(), product=product)
 
 

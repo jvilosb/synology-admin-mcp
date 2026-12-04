@@ -38,9 +38,11 @@ Paquetes instalados: Active Backup for Business, Active Backup for Microsoft
 | `SYNO.ActiveBackupGSuite.list_log` / `list_versions` | No existen (error 103). |
 
 **Limitación de la prueba:** ambos paquetes estaban recién instalados, sin
-cuentas ni tareas configuradas (`tasks: []`). Se validaron detección, listado,
-logs vacíos y uso por servicio; la normalización de tareas y versiones con datos
-reales queda pendiente.
+cuentas ni tareas configuradas (`tasks: []`). Hay información de la API y el
+código está implementado: se validaron detección, namespace, listado, logs vacíos
+y uso por servicio. **No se hicieron pruebas con tareas reales**, así que la
+normalización de tareas y versiones no está verificada. `backup_status` lo
+expone en `verification` y `notes`.
 
 ## Espera variaciones
 

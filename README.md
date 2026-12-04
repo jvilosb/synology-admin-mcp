@@ -236,10 +236,21 @@ habituales de DSM.
 
 Probado contra un NAS real con DSM 7.1.1 (usuarios, shares, permisos,
 almacenamiento, tareas/versiones/logs de ABB, logs del sistema y paquetes).
-Microsoft 365 y Google Workspace están instalados y sus APIs se detectan y
-consultan (incluido el namespace histórico `SYNO.ActiveBackupGSuite`), pero el
-entorno de pruebas no tenía tareas de backup creadas: la normalización de tareas
-y versiones queda pendiente de validar con datos reales.
+### Estado de verificación
+
+| Parte | API comprobada | Pruebas con datos reales |
+|---|---|---|
+| Usuarios, grupos, shares y permisos | Sí | Sí |
+| Discos, pools, volúmenes y SMART | Sí | Sí |
+| Tareas, versiones y logs de ABB | Sí | Sí |
+| Logs del sistema y tareas programadas | Sí | Sí |
+| ABB Microsoft 365 | Sí (namespace y métodos) | **No**: hay información de la API y el código está implementado, pero no hay tareas ni cuentas creadas con las que probar |
+| ABB Google Workspace | Sí (`SYNO.ActiveBackupGSuite`) | **No**: misma situación |
+
+En resumen: **hay información de la API y soporte implementado para Microsoft 365
+y Google Workspace, pero las pruebas con tareas reales no se hicieron.** La
+herramienta `backup_status` devuelve los campos `verification` y `notes` para
+dejarlo claro en cada consulta.
 
 Todo depende de APIs no documentadas: Synology puede cambiarlas en cualquier
 actualización. Por eso existen `api_catalog`, el probe y
